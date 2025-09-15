@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Admin Mariam</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        button { background: #007bff; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; font-size: 12px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        #logs { background: #1a202c; color: #68d391; padding: 15px; border-radius: 5px; font-family: 'Courier New', monospace; font-size: 11px; height: 350px; overflow-y: auto; white-space: pre-wrap; }
+        .flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        input, select, textarea { padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+        .form-group { margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👑 Test Admin - Mariam Korkadi Diallo</h1>
+        
+        <div class="test-section info">
+            <h3>🔐 Connexion Admin</h3>
+            <div class="flex">
+                <input type="email" id="adminEmail" placeholder="Email" value="mariamkorkadiallo@gmail.com" style="width: 250px;">
+                <input type="password" id="adminPassword" placeholder="Mot de passe" style="width: 150px;">
+                <button onclick="loginAdmin()">Se connecter</button>
+                <button onclick="clearStorage()">Vider Cache</button>
+            </div>
+            <div id="loginStatus" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="test-section" id="productForm" style="display: none;">
+            <h3>📝 Formulaire d'Ajout de Produit</h3>
+            <form onsubmit="addProduct(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nom du produit:</label>
+                        <input type="text" id="productName" value="Robe Test Mariam" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Prix (GNF):</label>
+                        <input type="number" id="productPrice" value="65000" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Description:</label>
+                    <textarea id="productDescription" rows="2" required>Belle robe ajoutée par l'admin Mariam</textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Catégorie:</label>
+                        <select id="productCategory" required>
+                            <option value="robes">Robes</option>
+                            <option value="voiles">Voiles</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Stock:</label>
+                        <input type="number" id="productStock" value="10">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Couleurs (séparées par virgules):</label>
+                        <input type="text" id="productColors" value="Rouge, Noir, Blanc">
+                    </div>
+                    <div class="form-group">
+                        <label>Tailles (séparées par virgules):</label>
+                        <input type="text" id="productSizes" value="S, M, L">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="productFeatured"> Produit mis en avant
+                    </label>
+                </div>
+                
+                <div class="flex">
+                    <button type="submit">➕ Ajouter le Produit</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Tests</h3>
+            <div class="flex">
+                <button onclick="testConnection()">Test Connexion</button>
+                <button onclick="checkAuth()">Vérifier Auth</button>
+                <button onclick="listProducts()">Lister Produits</button>
+                <button onclick="testRawAPI()">Test API Raw</button>
+                <button onclick="clearLogs()">Effacer Logs</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Logs Détaillés</h3>
+            <div id="logs">Prêt pour les tests avec le compte Mariam...\n</div>
+        </div>
+    </div>
+
+    <script>
+        let authToken = null;
+        let currentUser = null;
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            document.getElementById('logs').textContent += `[${timestamp}] ${message}\n`;
+            document.getElementById('logs').scrollTop = document.getElementById('logs').scrollHeight;
+        }
+        
+        function clearLogs() {
+            document.getElementById('logs').textContent = 'Logs effacés...\n';
+        }
+
+        function clearStorage() {
+            localStorage.clear();
+            sessionStorage.clear();
+            authToken = null;
+            currentUser = null;
+            document.getElementById('loginStatus').innerHTML = '';
+            document.getElementById('productForm').style.display = 'none';
+            log('🗑️ Cache vidé, vous devez vous reconnecter');
+        }
+
+        async function loginAdmin() {
+            const email = document.getElementById('adminEmail').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            log('🔐 Tentative de connexion pour Mariam...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/users/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        email: email, 
+                        mot_de_passe: password 
+                    })
+                });
+                
+                const data = await response.json();
+                log(`📡 Status: ${response.status}`);
+                log(`📄 Réponse: ${JSON.stringify(data, null, 2)}`);
+                
+                if (response.ok && data.token) {
+                    authToken = data.token;
+                    currentUser = data.user;
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    
+                    document.getElementById('loginStatus').innerHTML = `<div style="color: green;">✅ Connecté: ${data.user.prenom} ${data.user.nom} (${data.user.role})</div>`;
+                    
+                    if (data.user.role === 'admin') {
+                        document.getElementById('productForm').style.display = 'block';
+                        log('✅ Connexion admin réussie ! Formulaire activé');
+                    } else {
+                        log('❌ Utilisateur connecté mais pas admin');
+                    }
+                } else {
+                    document.getElementById('loginStatus').innerHTML = '<div style="color: red;">❌ Échec de connexion</div>';
+                    log('❌ Échec de la connexion');
+                }
+            } catch (error) {
+                log(`💥 Erreur connexion: ${error.message}`);
+            }
+        }
+
+        async function checkAuth() {
+            const token = localStorage.getItem('token');
+            log(`🔍 Token présent: ${token ? 'OUI' : 'NON'}`);
+            
+            if (!token) {
+                log('❌ Aucun token, connectez-vous d\'abord');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/api/users/profile', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                const data = await response.json();
+                log(`📡 Profil: ${response.status} - ${JSON.stringify(data)}`);
+            } catch (error) {
+                log(`💥 Erreur profil: ${error.message}`);
+            }
+        }
+
+        async function testConnection() {
+            log('🔗 Test connexion backend...');
+            try {
+                const response = await fetch('http://localhost:5000/api/products');
+                const data = await response.json();
+                log(`✅ Backend OK - ${data.length} produits`);
+            } catch (error) {
+                log(`❌ Backend down: ${error.message}`);
+            }
+        }
+
+        async function listProducts() {
+            log('📋 Liste des produits...');
+            try {
+                const response = await fetch('http://localhost:5000/api/products');
+                const products = await response.json();
+                log(`📊 ${products.length} produits:`);
+                products.forEach((p, i) => {
+                    log(`   ${i+1}. ${p.nom || p.name} - ${p.prix || p.price} GNF`);
+                });
+            } catch (error) {
+                log(`💥 Erreur: ${error.message}`);
+            }
+        }
+
+        async function testRawAPI() {
+            if (!authToken) {
+                log('❌ Connectez-vous d\'abord');
+                return;
+            }
+
+            const testData = {
+                name: 'Test Raw API',
+                price: 50000,
+                description: 'Test direct API',
+                category: 'robes',
+                colors: ['Rouge'],
+                sizes: ['M'],
+                featured: false,
+                stock: 1,
+                image: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZmY2Yjk0Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSJ3aGl0ZSI+UkFXPC90ZXh0Pjwvc3ZnPg=='
+            };
+
+            log('🧪 Test API raw...');
+            log(`📝 Données: ${JSON.stringify(testData)}`);
+
+            try {
+                const response = await fetch('http://localhost:5000/api/products', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify(testData)
+                });
+
+                const result = await response.json();
+                log(`📡 Status: ${response.status}`);
+                log(`📄 Réponse: ${JSON.stringify(result, null, 2)}`);
+
+                if (response.ok) {
+                    log('🎉 ✅ AJOUT RÉUSSI !');
+                } else {
+                    log('❌ Ajout échoué');
+                }
+            } catch (error) {
+                log(`💥 Erreur: ${error.message}`);
+            }
+        }
+
+        async function addProduct(event) {
+            event.preventDefault();
+            
+            if (!authToken) {
+                log('❌ Vous devez être connecté en admin');
+                return;
+            }
+
+            const productData = {
+                name: document.getElementById('productName').value,
+                price: parseInt(document.getElementById('productPrice').value),
+                description: document.getElementById('productDescription').value,
+                category: document.getElementById('productCategory').value,
+                colors: document.getElementById('productColors').value.split(',').map(c => c.trim()),
+                sizes: document.getElementById('productSizes').value.split(',').map(s => s.trim()),
+                featured: document.getElementById('productFeatured').checked,
+                stock: parseInt(document.getElementById('productStock').value) || 0,
+                image: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjOGI1Y2Y2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSJ3aGl0ZSI+TUFSSUFNPC90ZXh0Pjwvc3ZnPg=='
+            };
+
+            log('➕ AJOUT DE PRODUIT PAR MARIAM...');
+            log(`📝 Données complètes: ${JSON.stringify(productData, null, 2)}`);
+
+            try {
+                const response = await fetch('http://localhost:5000/api/products', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify(productData)
+                });
+
+                log(`📡 Status de la réponse: ${response.status}`);
+
+                const responseData = await response.json();
+                log(`📄 Réponse du serveur: ${JSON.stringify(responseData, null, 2)}`);
+
+                if (response.ok) {
+                    log('🎉 ✅ PRODUIT AJOUTÉ AVEC SUCCÈS !');
+                    log(`🆔 ID: ${responseData.id}`);
+                    
+                    // Vérifier immédiatement dans la liste
+                    setTimeout(listProducts, 1000);
+                } else {
+                    log(`❌ Erreur ${response.status}: ${responseData.message || 'Inconnue'}`);
+                    log(`🔍 Code: ${responseData.code || 'N/A'}`);
+                    log(`🔍 Détails: ${responseData.details || 'N/A'}`);
+                }
+
+            } catch (error) {
+                log(`💥 Erreur réseau: ${error.message}`);
+            }
+        }
+
+        // Test initial
+        window.onload = function() {
+            log('🚀 Page chargée, prêt pour les tests avec Mariam');
+            testConnection();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Authentification Frontend</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        input { padding: 8px; margin: 5px; width: 200px; }
+        .log { background: #f1f1f1; padding: 10px; margin: 10px 0; border-radius: 4px; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Authentification Ma Boutique</h1>
+    
+    <div class="test-section">
+        <h2>📝 Test Inscription</h2>
+        <div>
+            <input type="text" id="regNom" placeholder="Nom" value="Test">
+            <input type="text" id="regPrenom" placeholder="Prénom" value="User">
+            <input type="email" id="regEmail" placeholder="Email" value="">
+            <input type="password" id="regPassword" placeholder="Mot de passe" value="Test123">
+        </div>
+        <button onclick="testRegistration()">Tester Inscription</button>
+        <div id="regResult" class="log"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔐 Test Connexion</h2>
+        <div>
+            <input type="email" id="loginEmail" placeholder="Email" value="">
+            <input type="password" id="loginPassword" placeholder="Mot de passe" value="Test123">
+        </div>
+        <button onclick="testLogin()">Tester Connexion</button>
+        <div id="loginResult" class="log"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔗 Test Connectivité</h2>
+        <button onclick="testAPI()">Tester API Backend</button>
+        <div id="apiResult" class="log"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        
+        function log(elementId, message, isError = false) {
+            const element = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            element.innerHTML += `[${timestamp}] ${message}<br>`;
+            element.scrollTop = element.scrollHeight;
+            
+            // Change container style
+            const container = element.closest('.test-section');
+            container.className = container.className.replace(/success|error/g, '');
+            container.classList.add(isError ? 'error' : 'success');
+        }
+
+        async function testAPI() {
+            log('apiResult', '🔄 Test de connectivité avec le backend...');
+            try {
+                const response = await fetch(`${API_BASE}/../`);
+                const data = await response.json();
+                log('apiResult', `✅ Backend accessible: ${data.message}`);
+                log('apiResult', `📋 Endpoints: ${JSON.stringify(data.endpoints)}`);
+            } catch (error) {
+                log('apiResult', `❌ Erreur de connectivité: ${error.message}`, true);
+            }
+        }
+
+        async function testRegistration() {
+            const nom = document.getElementById('regNom').value;
+            const prenom = document.getElementById('regPrenom').value;
+            const email = document.getElementById('regEmail').value || `test${Date.now()}@example.com`;
+            const mot_de_passe = document.getElementById('regPassword').value;
+
+            log('regResult', `🔄 Test inscription pour: ${email}`);
+            
+            try {
+                const response = await fetch(`${API_BASE}/users/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nom, prenom, email, mot_de_passe })
+                });
+                
+                const data = await response.json();
+                log('regResult', `📡 Status: ${response.status} ${response.statusText}`);
+                log('regResult', `📄 Réponse: ${JSON.stringify(data, null, 2)}`);
+                
+                if (response.ok && data.success) {
+                    log('regResult', `✅ Inscription réussie pour ${email}`);
+                    // Mettre à jour les champs de connexion
+                    document.getElementById('loginEmail').value = email;
+                    document.getElementById('loginPassword').value = mot_de_passe;
+                } else {
+                    log('regResult', `❌ Échec inscription: ${data.message || 'Erreur inconnue'}`, true);
+                }
+            } catch (error) {
+                log('regResult', `💥 Erreur réseau: ${error.message}`, true);
+            }
+        }
+
+        async function testLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const mot_de_passe = document.getElementById('loginPassword').value;
+
+            log('loginResult', `🔄 Test connexion pour: ${email}`);
+            
+            try {
+                const response = await fetch(`${API_BASE}/users/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, mot_de_passe })
+                });
+                
+                const data = await response.json();
+                log('loginResult', `📡 Status: ${response.status} ${response.statusText}`);
+                log('loginResult', `📄 Réponse: ${JSON.stringify(data, null, 2)}`);
+                
+                if (response.ok && data.success) {
+                    log('loginResult', `✅ Connexion réussie pour ${email}`);
+                    log('loginResult', `👤 Utilisateur: ${data.user.nom} ${data.user.prenom} (${data.user.role})`);
+                } else {
+                    log('loginResult', `❌ Échec connexion: ${data.message || 'Erreur inconnue'}`, true);
+                }
+            } catch (error) {
+                log('loginResult', `💥 Erreur réseau: ${error.message}`, true);
+            }
+        }
+
+        // Test initial de connectivité
+        window.onload = () => {
+            testAPI();
+            // Générer un email unique
+            document.getElementById('regEmail').value = `test${Date.now()}@example.com`;
+        };
+    </script>
+</body>
+</html>

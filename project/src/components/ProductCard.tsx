@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShoppingCart, Heart, Eye } from 'lucide-react';
 import { Product } from '../types';
 import { useCart } from '../contexts/CartContext';
+import Toast from './Toast';
 
 interface ProductCardProps {
   product: Product;
@@ -9,15 +10,45 @@ interface ProductCardProps {
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }) => {
-  const [selectedColor, setSelectedColor] = useState(product.colors[0]);
-  const [selectedSize, setSelectedSize] = useState(product.sizes[0]);
+  const [selectedColor, setSelectedColor] = useState(product.colors?.[0] || '');
+  const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] || '');
   const [isLiked, setIsLiked] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
   const { addToCart } = useCart();
+
+  // Vérification de sécurité pour les données du produit
+  if (!product || typeof product.price !== 'number') {
+    return null; // ou un composant de chargement
+  }
+
+  const handleImageError = () => {
+    console.warn('🖼️ Erreur de chargement d\'image pour:', product.name, product.image);
+    setImageError(true);
+  };
+
+  // Log pour debugging des images
+  React.useEffect(() => {
+    console.log('🖼️ [ProductCard] Chargement image pour:', product.name, 'Source:', product.image);
+  }, [product.name, product.image]);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
     addToCart(product, selectedColor, selectedSize);
+    
+    // Afficher le toast de confirmation
+    setToastMessage(`${product.name} ajouté au panier !`);
+    setShowToast(true);
+    
+    // Log pour debugging
+    console.log('🛒 Produit ajouté au panier:', {
+      nom: product.name,
+      couleur: selectedColor,
+      taille: selectedSize,
+      prix: product.price
+    });
   };
 
   return (
@@ -27,11 +58,22 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }) => {
       onMouseLeave={() => setShowOptions(false)}
     >
       <div className="relative overflow-hidden">
-        <img
-          src={product.image}
-          alt={product.name}
-          className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
-        />
+        {!imageError ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
+            onError={handleImageError}
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-64 bg-gray-200 flex items-center justify-center">
+            <div className="text-center text-gray-500">
+              <div className="text-4xl mb-2">📷</div>
+              <p className="text-sm">Image non disponible</p>
+            </div>
+          </div>
+        )}
         
         {/* Overlay avec actions */}
         <div className={`absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center space-x-3 transition-opacity duration-300 ${showOptions ? 'opacity-100' : 'opacity-0'}`}>
@@ -77,7 +119,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }) => {
 
         <div className="flex items-center justify-between mb-3">
           <span className="text-2xl font-bold text-purple-600">
-            {product.price.toLocaleString('fr-FR')} GNF
+            {(product.price || 0).toLocaleString('fr-FR')} GNF
           </span>
           <span className="text-sm text-gray-500 capitalize">
             {product.category}
@@ -85,53 +127,66 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }) => {
         </div>
 
         {/* Sélection couleurs */}
-        <div className="mb-3">
-          <p className="text-sm font-medium text-gray-700 mb-2">Couleur:</p>
-          <div className="flex space-x-2">
-            {product.colors.map((color) => (
-              <button
-                key={color}
-                onClick={() => setSelectedColor(color)}
-                className={`px-2 py-1 text-xs rounded-full border transition-colors duration-200 ${
-                  selectedColor === color
-                    ? 'bg-pink-300 text-white border-pink-300'
-                    : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-pink-50'
-                }`}
-              >
-                {color}
-              </button>
-            ))}
+        {product.colors && product.colors.length > 0 && (
+          <div className="mb-3">
+            <p className="text-sm font-medium text-gray-700 mb-2">Couleur:</p>
+            <div className="flex space-x-2">
+              {product.colors.map((color) => (
+                <button
+                  key={color}
+                  onClick={() => setSelectedColor(color)}
+                  className={`px-2 py-1 text-xs rounded-full border transition-colors duration-200 ${
+                    selectedColor === color
+                      ? 'bg-pink-300 text-white border-pink-300'
+                      : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-pink-50'
+                  }`}
+                >
+                  {color}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Sélection tailles */}
-        <div className="mb-4">
-          <p className="text-sm font-medium text-gray-700 mb-2">Taille:</p>
-          <div className="flex space-x-2">
-            {product.sizes.map((size) => (
-              <button
-                key={size}
-                onClick={() => setSelectedSize(size)}
-                className={`px-3 py-1 text-xs rounded border transition-colors duration-200 ${
-                  selectedSize === size
-                    ? 'bg-purple-600 text-white border-purple-600'
-                    : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-purple-50'
-                }`}
-              >
-                {size}
-              </button>
-            ))}
+        {product.sizes && product.sizes.length > 0 && (
+          <div className="mb-4">
+            <p className="text-sm font-medium text-gray-700 mb-2">Taille:</p>
+            <div className="flex space-x-2">
+              {product.sizes.map((size) => (
+                <button
+                  key={size}
+                  onClick={() => setSelectedSize(size)}
+                  className={`px-3 py-1 text-xs rounded border transition-colors duration-200 ${
+                    selectedSize === size
+                      ? 'bg-purple-600 text-white border-purple-600'
+                      : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-purple-50'
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <button
           onClick={handleAddToCart}
-          className="w-full bg-gradient-to-r from-pink-300 to-purple-600 text-white py-2 px-4 rounded-lg hover:from-pink-400 hover:to-purple-700 transition-all duration-200 flex items-center justify-center space-x-2 font-medium"
+          className="w-full bg-gradient-to-r from-pink-300 to-purple-600 text-white py-2 px-4 rounded-lg hover:from-pink-400 hover:to-purple-700 transition-all duration-200 flex items-center justify-center space-x-2 font-medium transform hover:scale-105 active:scale-95"
         >
           <ShoppingCart className="h-4 w-4" />
           <span>Ajouter au panier</span>
         </button>
       </div>
+
+      {/* Toast de notification */}
+      <Toast
+        message={toastMessage}
+        type="success"
+        isVisible={showToast}
+        onClose={() => setShowToast(false)}
+        duration={2000}
+      />
     </div>
   );
 };

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API Utilisateurs - Admin</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        #logs { background: #2d3748; color: #68d391; padding: 15px; border-radius: 5px; font-family: monospace; font-size: 12px; height: 300px; overflow-y: auto; white-space: pre-wrap; }
+        .flex { display: flex; gap: 10px; align-items: center; }
+        input { padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test API Utilisateurs - Admin</h1>
+        
+        <div class="test-section info">
+            <h3>🔐 Étape 1 : Connexion Admin</h3>
+            <div class="flex">
+                <input type="email" id="adminEmail" placeholder="Email admin" value="mariamkorkadiallo@gmail.com">
+                <input type="password" id="adminPassword" placeholder="Mot de passe" value="">
+                <button onclick="loginAdmin()">Se connecter</button>
+            </div>
+            <div id="loginStatus"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Tests API Utilisateurs</h3>
+            <button onclick="testBackendConnection()">1. Tester Connexion Backend</button>
+            <button onclick="testGetAllUsers()" id="getUsersBtn" disabled>2. Récupérer Tous les Utilisateurs</button>
+            <button onclick="testGetUserStats()" id="getStatsBtn" disabled>3. Statistiques Utilisateurs</button>
+            <button onclick="clearLogs()">🗑️ Effacer Logs</button>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Logs de Test</h3>
+            <div id="logs">Prêt pour les tests...\n</div>
+        </div>
+    </div>
+
+    <script>
+        let authToken = null;
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            document.getElementById('logs').textContent += `[${timestamp}] ${message}\n`;
+            document.getElementById('logs').scrollTop = document.getElementById('logs').scrollHeight;
+        }
+        
+        function clearLogs() {
+            document.getElementById('logs').textContent = 'Logs effacés...\n';
+        }
+        
+        async function loginAdmin() {
+            const email = document.getElementById('adminEmail').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            if (!password) {
+                log('⚠️ Veuillez entrer un mot de passe');
+                return;
+            }
+            
+            log('🔐 Tentative de connexion admin...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/users/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, mot_de_passe: password })
+                });
+                
+                const data = await response.json();
+                log(`📡 Réponse login: ${response.status} - ${JSON.stringify(data)}`);
+                
+                if (response.ok && data.token) {
+                    authToken = data.token;
+                    document.getElementById('loginStatus').innerHTML = '<div style="color: green;">✅ Connecté en tant qu\'admin</div>';
+                    document.getElementById('getUsersBtn').disabled = false;
+                    document.getElementById('getStatsBtn').disabled = false;
+                    log('✅ Connexion admin réussie !');
+                    log(`👤 Utilisateur: ${data.user.prenom} ${data.user.nom} (${data.user.role})`);
+                } else {
+                    document.getElementById('loginStatus').innerHTML = '<div style="color: red;">❌ Échec de connexion</div>';
+                    log('❌ Échec de la connexion admin');
+                    log(`💬 Message: ${data.message || 'Aucun message'}`);
+                }
+            } catch (error) {
+                log(`💥 Erreur connexion: ${error.message}`);
+                document.getElementById('loginStatus').innerHTML = '<div style="color: red;">❌ Erreur de connexion</div>';
+            }
+        }
+        
+        async function testBackendConnection() {
+            log('🔗 Test de connexion au backend...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/products');
+                log(`📡 Status: ${response.status}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Backend connecté - ${data.length || 'données'} reçues`);
+                } else {
+                    log(`❌ Erreur backend: ${response.statusText}`);
+                }
+            } catch (error) {
+                log(`💥 Erreur connexion: ${error.message}`);
+            }
+        }
+        
+        async function testGetAllUsers() {
+            if (!authToken) {
+                log('❌ Vous devez d\'abord vous connecter en tant qu\'admin');
+                return;
+            }
+            
+            log('👥 Test récupération de tous les utilisateurs...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/admin/users', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                log(`📡 Status API Users: ${response.status}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Utilisateurs récupérés avec succès !`);
+                    log(`📊 Total: ${data.total || data.users?.length || 0} utilisateurs`);
+                    
+                    if (data.users && data.users.length > 0) {
+                        log(`📋 Liste des utilisateurs :`);
+                        data.users.slice(0, 5).forEach((user, index) => {
+                            log(`   ${index + 1}. ${user.prenom} ${user.nom} (${user.email}) - ${user.role}`);
+                        });
+                        if (data.users.length > 5) {
+                            log(`   ... et ${data.users.length - 5} autres utilisateurs`);
+                        }
+                    }
+                } else {
+                    const errorData = await response.json();
+                    log(`❌ Erreur API Users: ${response.statusText}`);
+                    log(`💬 Message: ${errorData.message || errorData.error || 'Aucun message'}`);
+                }
+            } catch (error) {
+                log(`💥 Erreur récupération utilisateurs: ${error.message}`);
+            }
+        }
+        
+        async function testGetUserStats() {
+            if (!authToken) {
+                log('❌ Vous devez d\'abord vous connecter en tant qu\'admin');
+                return;
+            }
+            
+            log('📊 Test récupération des statistiques utilisateurs...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/admin/users/stats', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                log(`📡 Status API Stats: ${response.status}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Statistiques récupérées avec succès !`);
+                    log(`📊 Statistiques:`);
+                    
+                    if (data.stats) {
+                        const stats = data.stats;
+                        log(`   - Total utilisateurs: ${stats.totalUsers}`);
+                        log(`   - Administrateurs: ${stats.totalAdmins}`);
+                        log(`   - Clients: ${stats.totalClients}`);
+                        log(`   - Nouveaux ce mois: ${stats.newThisMonth}`);
+                        log(`   - Récents (7j): ${stats.recentUsers}`);
+                    }
+                } else {
+                    const errorData = await response.json();
+                    log(`❌ Erreur API Stats: ${response.statusText}`);
+                    log(`💬 Message: ${errorData.message || errorData.error || 'Aucun message'}`);
+                }
+            } catch (error) {
+                log(`💥 Erreur récupération stats: ${error.message}`);
+            }
+        }
+        
+        // Test initial de connexion au chargement
+        window.onload = function() {
+            setTimeout(testBackendConnection, 1000);
+        };
+    </script>
+</body>
+</html>

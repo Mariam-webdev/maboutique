@@ -1,0 +1,9 @@
+@echo off
+echo Demarrage du serveur backend...
+cd backend
+echo Verification du repertoire...
+dir server.js
+echo.
+echo Lancement du serveur...
+node server.js
+pause

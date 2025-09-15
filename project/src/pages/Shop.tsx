@@ -1,22 +1,59 @@
-import React, { useState, useMemo } from 'react';
-import ProductCard from '../components/ProductCard';
+import React, { useState, useMemo, useEffect } from 'react';
+import ProductGrid from '../components/ProductGrid';
 import FilterBar from '../components/FilterBar';
-import { products } from '../data/products';
+import WelcomeMessage from '../components/WelcomeMessage';
+import AdminInfo from '../components/AdminInfo';
+import { getProducts } from '../data/api';
+import { Product } from '../types';
 
 const Shop: React.FC = () => {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('tous');
   const [selectedColor, setSelectedColor] = useState('tous');
   const [selectedSize, setSelectedSize] = useState('tous');
 
+  useEffect(() => {
+    let isMounted = true;
+    
+    const fetchProducts = async () => {
+      try {
+        console.log('🛍️ [SHOP] Début du chargement des produits...');
+        const productsData = await getProducts();
+        console.log('🛍️ [SHOP] Produits reçus:', productsData.length, 'produits');
+        console.log('🛍️ [SHOP] Premier produit:', productsData[0]);
+        if (isMounted) {
+          setProducts(productsData);
+        }
+      } catch (err) {
+        console.error('❌ [SHOP] Erreur lors du chargement des produits:', err);
+        if (isMounted) {
+          setError('Erreur lors du chargement des produits');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProducts();
+    
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const filteredProducts = useMemo(() => {
     return products.filter(product => {
       const matchesCategory = selectedCategory === 'tous' || product.category === selectedCategory;
-      const matchesColor = selectedColor === 'tous' || product.colors.includes(selectedColor);
-      const matchesSize = selectedSize === 'tous' || product.sizes.includes(selectedSize);
+      const matchesColor = selectedColor === 'tous' || (product.colors && product.colors.includes(selectedColor));
+      const matchesSize = selectedSize === 'tous' || (product.sizes && product.sizes.includes(selectedSize));
       
       return matchesCategory && matchesColor && matchesSize;
     });
-  }, [selectedCategory, selectedColor, selectedSize]);
+  }, [products, selectedCategory, selectedColor, selectedSize]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -31,6 +68,12 @@ const Shop: React.FC = () => {
             conçus avec amour pour sublimer votre élégance naturelle.
           </p>
         </div>
+
+        {/* Message de bienvenue pour utilisateurs connectés */}
+        <WelcomeMessage />
+
+        {/* Informations d'administration */}
+        <AdminInfo />
 
         {/* Filters */}
         <FilterBar
@@ -63,34 +106,13 @@ const Shop: React.FC = () => {
         </div>
 
         {/* Products Grid */}
-        {filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-12">
-            <div className="bg-white p-8 rounded-xl shadow-md max-w-md mx-auto">
-              <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                Aucun produit trouvé
-              </h3>
-              <p className="text-gray-600 mb-4">
-                Essayez de modifier vos critères de recherche
-              </p>
-              <button
-                onClick={() => {
-                  setSelectedCategory('tous');
-                  setSelectedColor('tous');
-                  setSelectedSize('tous');
-                }}
-                className="bg-pink-300 text-white px-4 py-2 rounded-lg hover:bg-pink-400 transition-colors duration-200"
-              >
-                Voir tous les produits
-              </button>
-            </div>
-          </div>
-        )}
+        <ProductGrid 
+          products={filteredProducts}
+          loading={loading}
+          error={error}
+          emptyMessage="Essayez de modifier vos critères de recherche"
+          gridCols="grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        />
       </div>
     </div>
   );

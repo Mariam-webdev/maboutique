@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # Base de données PostgreSQL
+  postgres:
+    image: postgres:15
+    container_name: maboutique_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: maboutique
+      POSTGRES_USER: boutique_user
+      POSTGRES_PASSWORD: boutique_password
+      POSTGRES_ROOT_PASSWORD: rootpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
+    networks:
+      - maboutique_network
+
+  # Cache Redis
+  redis:
+    image: redis:7-alpine
+    container_name: maboutique_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - maboutique_network
+
+  # Interface d'administration PostgreSQL
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: maboutique_pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@maboutique.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "8080:80"
+    depends_on:
+      - postgres
+    networks:
+      - maboutique_network
+
+  # Interface Redis (optionnel)
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: maboutique_redis_ui
+    restart: always
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis
+    networks:
+      - maboutique_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  maboutique_network:
+    driver: bridge

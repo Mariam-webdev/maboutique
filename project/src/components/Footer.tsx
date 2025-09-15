@@ -10,7 +10,7 @@ const Footer: React.FC = () => {
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
               <Heart className="h-8 w-8 text-pink-300 fill-current" />
-              <span className="text-2xl font-bold">Ma-Boutique</span>
+              <span className="text-2xl font-bold">Maria Hijab</span>
             </div>
             <p className="text-gray-300 mb-4 max-w-md">
               Votre boutique de confiance pour des robes et voiles élégants, 
@@ -50,7 +50,7 @@ const Footer: React.FC = () => {
               </div>
               <div className="flex items-center space-x-2">
                 <Phone className="h-5 w-5 text-pink-300" />
-                <span className="text-gray-300">+224 622 123 456</span>
+                <span className="text-gray-300">+224 628 36 43 07</span>
               </div>
               <div className="flex items-center space-x-2">
                 <MapPin className="h-5 w-5 text-pink-300" />
@@ -62,7 +62,7 @@ const Footer: React.FC = () => {
 
         <div className="border-t border-gray-700 mt-8 pt-8 text-center">
           <p className="text-gray-300">
-            © 2025 Ma-Boutique. Tous droits réservés. Créé avec ❤️ pour nos clientes.
+            © 2025 Maria Hijab. Tous droits réservés. Créé avec ❤️ pour nos clientes.
           </p>
         </div>
       </div>

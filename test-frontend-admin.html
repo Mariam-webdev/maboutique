@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Frontend Admin</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        #logs { background: #2d3748; color: #68d391; padding: 15px; border-radius: 5px; font-family: monospace; font-size: 12px; height: 400px; overflow-y: auto; white-space: pre-wrap; }
+        .flex { display: flex; gap: 10px; align-items: center; }
+        input { padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Test Frontend Admin - Ma Boutique</h1>
+        
+        <div class="test-section info">
+            <h3>📊 État actuel</h3>
+            <div id="currentState">
+                <p><strong>Token dans localStorage:</strong> <span id="tokenStatus">Vérification...</span></p>
+                <p><strong>URL Frontend:</strong> <span id="frontendUrl">Détection...</span></p>
+                <p><strong>URL Backend:</strong> http://localhost:5000/api</p>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔐 Connexion Admin</h3>
+            <div class="flex">
+                <input type="email" id="adminEmail" placeholder="Email admin" value="admin@maboutique.com">
+                <input type="password" id="adminPassword" placeholder="Mot de passe" value="Admin123">
+                <button onclick="loginAdmin()">Se connecter</button>
+                <button onclick="checkAuth()">Vérifier Auth</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Tests Produits</h3>
+            <button onclick="testListProducts()">1. Lister Produits</button>
+            <button onclick="testAddProduct()">2. Ajouter Produit Test</button>
+            <button onclick="clearStorage()">🗑️ Vider Storage</button>
+            <button onclick="clearLogs()">📋 Effacer Logs</button>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Logs de Test</h3>
+            <div id="logs">Prêt pour les tests...\n</div>
+        </div>
+    </div>
+
+    <script>
+        let authToken = null;
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            document.getElementById('logs').textContent += `[${timestamp}] ${message}\n`;
+            document.getElementById('logs').scrollTop = document.getElementById('logs').scrollHeight;
+        }
+        
+        function clearLogs() {
+            document.getElementById('logs').textContent = 'Logs effacés...\n';
+        }
+
+        function clearStorage() {
+            localStorage.clear();
+            sessionStorage.clear();
+            log('🗑️ LocalStorage et SessionStorage vidés');
+            checkCurrentState();
+        }
+
+        function checkCurrentState() {
+            // Vérifier le token dans localStorage
+            const token = localStorage.getItem('token');
+            const tokenStatus = document.getElementById('tokenStatus');
+            
+            if (token) {
+                tokenStatus.textContent = 'Présent (' + token.substring(0, 20) + '...)';
+                tokenStatus.style.color = 'green';
+                authToken = token;
+            } else {
+                tokenStatus.textContent = 'Absent';
+                tokenStatus.style.color = 'red';
+                authToken = null;
+            }
+
+            // Détecter l'URL frontend
+            document.getElementById('frontendUrl').textContent = window.location.origin;
+            
+            log(`🔍 État actuel: Token ${token ? 'présent' : 'absent'}`);
+        }
+        
+        async function loginAdmin() {
+            const email = document.getElementById('adminEmail').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            log('🔐 Tentative de connexion admin...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/users/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        email: email, 
+                        mot_de_passe: password 
+                    })
+                });
+                
+                const data = await response.json();
+                log(`📡 Réponse login: ${response.status}`);
+                log(`📄 Données: ${JSON.stringify(data, null, 2)}`);
+                
+                if (response.ok && data.token) {
+                    authToken = data.token;
+                    localStorage.setItem('token', data.token);
+                    
+                    // Sauvegarder aussi les données utilisateur si disponibles
+                    if (data.user) {
+                        localStorage.setItem('user', JSON.stringify(data.user));
+                    }
+                    
+                    log('✅ Connexion admin réussie !');
+                    log(`👤 Utilisateur: ${data.user.prenom} ${data.user.nom} (${data.user.role})`);
+                    checkCurrentState();
+                } else {
+                    log('❌ Échec de la connexion admin');
+                    log(`💡 Erreur: ${data.message || 'Inconnue'}`);
+                }
+            } catch (error) {
+                log(`💥 Erreur connexion: ${error.message}`);
+            }
+        }
+
+        async function checkAuth() {
+            log('🔍 Vérification de l\'authentification...');
+            
+            const token = localStorage.getItem('token');
+            if (!token) {
+                log('❌ Aucun token trouvé dans localStorage');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/api/users/profile', {
+                    method: 'GET',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                log(`📡 Profil response: ${response.status}`);
+                log(`👤 Profil: ${JSON.stringify(data, null, 2)}`);
+                
+                if (response.ok) {
+                    log('✅ Token valide, utilisateur authentifié');
+                } else {
+                    log('❌ Token invalide ou expiré');
+                }
+            } catch (error) {
+                log(`💥 Erreur vérification: ${error.message}`);
+            }
+        }
+        
+        async function testListProducts() {
+            log('📋 Test de récupération des produits...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/products');
+                const data = await response.json();
+                
+                log(`📡 Liste produits: ${response.status}`);
+                log(`📊 ${data.length} produits trouvés`);
+                
+                data.forEach((product, index) => {
+                    log(`   ${index + 1}. ${product.nom || product.name} - ${product.prix || product.price} GNF`);
+                });
+            } catch (error) {
+                log(`💥 Erreur liste: ${error.message}`);
+            }
+        }
+        
+        async function testAddProduct() {
+            if (!authToken) {
+                log('❌ Vous devez d\'abord vous connecter en tant qu\'admin');
+                return;
+            }
+            
+            const productData = {
+                name: 'Test Frontend Admin',
+                price: 88000,
+                description: 'Produit de test ajouté depuis le frontend admin',
+                category: 'robes',
+                colors: ['Rouge', 'Noir'],
+                sizes: ['S', 'M', 'L'],
+                featured: false,
+                stock: 8,
+                image: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjNjM2NmYxIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSJ3aGl0ZSI+RlJPTlRFTkQ8L3RleHQ+PC9zdmc+'
+            };
+            
+            log('➕ Tentative d\'ajout de produit depuis frontend...');
+            log(`📝 Données: ${JSON.stringify(productData, null, 2)}`);
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/products', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify(productData)
+                });
+                
+                const responseData = await response.json();
+                log(`📡 Add response: ${response.status}`);
+                log(`📄 Réponse: ${JSON.stringify(responseData, null, 2)}`);
+                
+                if (response.ok) {
+                    log('🎉 ✅ PRODUIT AJOUTÉ DEPUIS LE FRONTEND !');
+                    log(`🆔 ID: ${responseData.id}`);
+                    
+                    // Test immédiat de la liste
+                    setTimeout(testListProducts, 1000);
+                } else {
+                    log(`❌ Échec de l'ajout: ${responseData.message || 'Erreur inconnue'}`);
+                    log(`🔍 Code erreur: ${responseData.code || 'N/A'}`);
+                }
+                
+            } catch (error) {
+                log(`💥 Erreur ajout: ${error.message}`);
+            }
+        }
+        
+        // Initialisation
+        window.onload = function() {
+            checkCurrentState();
+            setTimeout(() => {
+                log('🔍 Test de connexion backend...');
+                testListProducts();
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

@@ -1,20 +1,5 @@
-const db = require("../config/db");
+// Ce fichier est conservé pour compatibilité mais n'est plus utilisé
+// La logique des produits est maintenant directement dans productController.js
+// avec les requêtes SQL natives pour plus de performance et simplicité
 
-const Product = {
-  getAll: (callback) => {
-    const sql = "SELECT * FROM products";
-    db.query(sql, (err, results) => {
-      if (err) return callback(err, null);
-
-      const products = results.map((p) => ({
-        ...p,
-        colors: p.colors ? JSON.parse(p.colors) : [],
-        sizes: p.sizes ? JSON.parse(p.sizes) : [],
-      }));
-
-      callback(null, products);
-    });
-  },
-};
-
-module.exports = Product;
+export default {};

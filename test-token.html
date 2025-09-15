@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Token</title>
+</head>
+<body>
+    <h1>Test Token d'Authentification</h1>
+    <button onclick="checkToken()">Vérifier le Token</button>
+    <button onclick="clearToken()">Effacer le Token</button>
+    <div id="result"></div>
+
+    <script>
+        function checkToken() {
+            const token = localStorage.getItem('token');
+            const resultDiv = document.getElementById('result');
+            
+            if (token) {
+                resultDiv.innerHTML = `
+                    <h2>Token trouvé :</h2>
+                    <p><strong>Valeur :</strong> ${token.substring(0, 50)}...</p>
+                    <p><strong>Longueur :</strong> ${token.length} caractères</p>
+                `;
+                
+                // Essayer de décoder le token JWT pour voir s'il est valide
+                try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    resultDiv.innerHTML += `
+                        <h3>Informations du token :</h3>
+                        <p><strong>ID :</strong> ${payload.id}</p>
+                        <p><strong>Email :</strong> ${payload.email}</p>
+                        <p><strong>Rôle :</strong> ${payload.role}</p>
+                        <p><strong>Expiration :</strong> ${new Date(payload.exp * 1000)}</p>
+                    `;
+                } catch (e) {
+                    resultDiv.innerHTML += `<p>Erreur de décodage du token : ${e.message}</p>`;
+                }
+            } else {
+                resultDiv.innerHTML = '<p style="color: red;">Aucun token trouvé dans le localStorage</p>';
+            }
+        }
+        
+        function clearToken() {
+            localStorage.removeItem('token');
+            document.getElementById('result').innerHTML = '<p style="color: green;">Token effacé du localStorage</p>';
+        }
+    </script>
+</body>
+</html>

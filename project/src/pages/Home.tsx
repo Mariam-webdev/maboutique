@@ -1,14 +1,51 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Star, Shield, Truck, Heart } from 'lucide-react';
-import ProductCard from '../components/ProductCard';
-import { products } from '../data/products';
+import ProductGrid from '../components/ProductGrid';
+import { getProducts } from '../data/api';
+import { Product } from '../types';
 import Robe1 from '../assets/mes-images/R1.jpeg';
 import voile2 from '../assets/mes-images/Voile2.jpeg';
 
 
 const Home: React.FC = () => {
-  const featuredProducts = products.filter(product => product.featured);
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let isMounted = true; // Pour éviter les mises à jour d'état après démontage
+    
+    const fetchProducts = async () => {
+      try {
+        console.log('🔄 Chargement des produits...');
+        const products = await getProducts();
+        console.log('✅ Produits chargés:', products);
+        
+        if (isMounted) {
+          const featured = products.filter(product => product.featured);
+          console.log('⭐ Produits mis en avant:', featured);
+          setFeaturedProducts(featured);
+        }
+      } catch (err) {
+        console.error('❌ Erreur lors du chargement des produits:', err);
+        if (isMounted) {
+          setError('Erreur lors du chargement des produits');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProducts();
+    
+    // Cleanup function
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen">
@@ -124,19 +161,29 @@ const Home: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-8">
-            {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <ProductGrid 
+            products={featuredProducts}
+            loading={loading}
+            error={error}
+            emptyMessage="Aucun produit mis en avant pour le moment."
+            gridCols="grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+          />
 
-          <div className="text-center">
+          <div className="text-center mt-8">
             <Link
               to="/boutique"
-              className="inline-flex items-center space-x-2 bg-gradient-to-r from-pink-300 to-purple-600 text-white px-8 py-3 rounded-lg hover:from-pink-400 hover:to-purple-700 transition-all duration-200 font-semibold"
+              className="inline-flex items-center space-x-2 bg-gradient-to-r from-pink-300 to-purple-600 text-white px-8 py-3 rounded-lg hover:from-pink-400 hover:to-purple-700 transition-all duration-200 font-semibold mr-4"
             >
               <span>Voir tous les produits</span>
               <ArrowRight className="h-5 w-5" />
+            </Link>
+            
+            {/* Lien vers la galerie pour les utilisateurs connectés */}
+            <Link
+              to="/galerie"
+              className="inline-flex items-center space-x-2 border-2 border-purple-600 text-purple-600 px-8 py-3 rounded-lg hover:bg-purple-600 hover:text-white transition-all duration-200 font-semibold"
+            >
+              <span>🖼️ Galerie complète</span>
             </Link>
           </div>
         </div>

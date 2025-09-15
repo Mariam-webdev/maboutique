@@ -1,150 +1,148 @@
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { ShoppingCart, User, Menu, X, Heart } from 'lucide-react';
-import { useCart } from '../contexts/CartContext';
-import { useAuth } from '../contexts/AuthContext';
+import React from "react";
+import { Link } from "react-router-dom";
+import { ShoppingCart, User, Settings } from "lucide-react"; // icône panier
+import { useAuth } from "../contexts/AuthContext";
+import { useCart } from "../contexts/CartContext";
+// Importer l'image du logo
+import logoImage from "../assets/mes-images/logo.png";
 
-const Navbar: React.FC = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const location = useLocation();
+function Navbar() {
+  const { user, logout, isAuthenticated } = useAuth();
   const { getItemCount } = useCart();
-  const { user, logout } = useAuth();
+  const itemCount = getItemCount();
+  const [badgeAnimation, setBadgeAnimation] = React.useState(false);
+  const prevItemCount = React.useRef(itemCount);
 
-  const isActive = (path: string) => location.pathname === path;
+  // Animation du badge quand le nombre d'articles change
+  React.useEffect(() => {
+    if (itemCount > prevItemCount.current) {
+      setBadgeAnimation(true);
+      const timer = setTimeout(() => setBadgeAnimation(false), 600);
+      return () => clearTimeout(timer);
+    }
+    prevItemCount.current = itemCount;
+  }, [itemCount]);
 
-  const menuItems = [
-    { name: 'Accueil', path: '/' },
-    { name: 'Boutique', path: '/boutique' },
-    { name: 'Contact', path: '/contact' },
-  ];
+  const handleLogout = async () => {
+    await logout();
+  };
 
   return (
-    <nav className="bg-white shadow-lg sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2">
-            <Heart className="h-8 w-8 text-pink-300 fill-current" />
-            <span className="text-2xl font-bold text-gray-800">Ma-Boutique</span>
+    <nav className="bg-white shadow-md">
+      <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+        {/* Logo */}
+        <Link to="/" className="flex items-center">
+          <img 
+            src={logoImage} 
+            alt="MariaHijab Logo" 
+            className="h-40 w-40 object-contain"
+          />
+        </Link>
+
+        {/* Liens principaux */}
+        <div className="flex space-x-6">
+          <Link to="/" className="hover:text-pink-600 transition-colors">Accueil</Link>
+          <Link to="/boutique" className="hover:text-pink-600 transition-colors">Boutique</Link>
+          {/* Galerie pour utilisateurs connectés */}
+          {isAuthenticated && (
+            <Link to="/galerie" className="hover:text-pink-600 transition-colors">🖼️ Galerie</Link>
+          )}
+          <Link to="/contact" className="hover:text-pink-600 transition-colors">Contact</Link>
+          {/* Lien Admin temporaire pour debug */}
+          {user?.role === 'admin' && (
+            <Link to="/admin" className="hover:text-purple-600 transition-colors font-bold">🛠️ Admin</Link>
+          )}
+        </div>
+
+        {/* Section utilisateur + panier */}
+        <div className="flex items-center space-x-4">
+          {/* Debug Auth - Temporaire pour développement */}
+          {import.meta.env.DEV && (
+            <button 
+              onClick={async () => {
+                const email = `test${Date.now()}@example.com`;
+                console.log('🧪 [DEBUG] Test inscription rapide:', email);
+                try {
+                  const response = await fetch('http://localhost:5000/api/users/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nom: 'Test', prenom: 'User', email, mot_de_passe: 'Test123' })
+                  });
+                  const data = await response.json();
+                  console.log('🧪 [DEBUG] Résultat:', { status: response.status, data });
+                  alert(`Test: ${response.ok ? 'Réussi' : 'Echec'} - ${data.message}`);
+                } catch (error) {
+                  console.error('🧪 [DEBUG] Erreur:', error);
+                  const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
+                  alert(`Erreur: ${errorMessage}`);
+                }
+              }}
+              className="px-2 py-1 bg-yellow-500 text-white text-xs rounded"
+              title="Test inscription API"
+            >
+              🧪
+            </button>
+          )}
+          {/* Icône panier */}
+          <Link to="/panier" className="relative p-2 hover:bg-gray-100 rounded-lg transition-colors group">
+            <ShoppingCart className="w-6 h-6 text-gray-700 group-hover:text-pink-600 transition-colors" />
+            {/* Badge quantité */}
+            {itemCount > 0 && (
+              <span className={`absolute -top-1 -right-1 bg-pink-600 text-white text-xs px-1.5 py-0.5 rounded-full min-w-[18px] h-[18px] flex items-center justify-center font-medium shadow-md transition-all duration-300 ${
+                badgeAnimation ? 'animate-pulse-scale bg-pink-500' : ''
+              }`}>
+                {itemCount > 99 ? '99+' : itemCount}
+              </span>
+            )}
           </Link>
 
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center space-x-8">
-            {menuItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`text-gray-700 hover:text-pink-300 px-3 py-2 text-sm font-medium transition-colors duration-200 ${
-                  isActive(item.path) ? 'text-pink-300 border-b-2 border-pink-300' : ''
-                }`}
-              >
-                {item.name}
-              </Link>
-            ))}
-          </div>
-
-          {/* Desktop Actions */}
-          <div className="hidden md:flex items-center space-x-4">
-            <Link
-              to="/panier"
-              className="relative p-2 text-gray-700 hover:text-pink-300 transition-colors duration-200"
-            >
-              <ShoppingCart className="h-6 w-6" />
-              {getItemCount() > 0 && (
-                <span className="absolute -top-1 -right-1 bg-pink-300 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                  {getItemCount()}
-                </span>
+          {/* Utilisateur */}
+          {isAuthenticated && user ? (
+            <div className="flex items-center space-x-3">
+              {/* Admin Access */}
+              {user.role === 'admin' && (
+                <Link
+                  to="/admin"
+                  className="flex items-center space-x-1 p-2 hover:bg-gray-100 rounded-lg transition-colors group"
+                  title="Accès Admin"
+                >
+                  <Settings className="w-5 h-5 text-gray-600 group-hover:text-purple-600" />
+                </Link>
               )}
-            </Link>
-
-            {user ? (
-              <div className="relative group">
-                <button className="flex items-center space-x-2 text-gray-700 hover:text-pink-300 transition-colors duration-200">
-                  <User className="h-6 w-6" />
-                  <span className="text-sm font-medium">{user.firstName}</span>
-                </button>
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-2 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200">
-                  <button
-                    onClick={logout}
-                    className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left"
-                  >
-                    Se déconnecter
-                  </button>
-                </div>
+              
+              <div className="flex items-center space-x-2 bg-gray-100 px-3 py-2 rounded-lg">
+                <User className="w-4 h-4 text-gray-600" />
+                <span className="font-medium text-gray-700">
+                  {user.prenom} {user.nom}
+                </span>
               </div>
-            ) : (
+              <button
+                onClick={handleLogout}
+                className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+              >
+                Déconnexion
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2">
               <Link
-                to="/connexion"
-                className="bg-pink-300 text-white px-4 py-2 rounded-lg hover:bg-pink-400 transition-colors duration-200 font-medium"
+                to="/register"
+                className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors"
+              >
+                Inscription
+              </Link>
+              <Link
+                to="/login"
+                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-pink-50 hover:text-pink-600 hover:border-pink-300 transition-colors"
               >
                 Connexion
               </Link>
-            )}
-          </div>
-
-          {/* Mobile Menu Button */}
-          <div className="md:hidden">
-            <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="text-gray-700 hover:text-pink-300 transition-colors duration-200"
-            >
-              {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Mobile Menu */}
-      {isMenuOpen && (
-        <div className="md:hidden bg-white border-t border-gray-200">
-          <div className="px-2 pt-2 pb-3 space-y-1">
-            {menuItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`block px-3 py-2 text-base font-medium transition-colors duration-200 ${
-                  isActive(item.path) ? 'text-pink-300 bg-pink-50' : 'text-gray-700 hover:text-pink-300'
-                }`}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                {item.name}
-              </Link>
-            ))}
-            <Link
-              to="/panier"
-              className="flex items-center px-3 py-2 text-base font-medium text-gray-700 hover:text-pink-300 transition-colors duration-200"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              <ShoppingCart className="h-5 w-5 mr-2" />
-              Panier ({getItemCount()})
-            </Link>
-            {user ? (
-              <div className="px-3 py-2 border-t border-gray-200">
-                <p className="text-sm text-gray-600">Bonjour, {user.firstName}</p>
-                <button
-                  onClick={() => {
-                    logout();
-                    setIsMenuOpen(false);
-                  }}
-                  className="text-sm text-red-500 hover:text-red-700 mt-1"
-                >
-                  Se déconnecter
-                </button>
-              </div>
-            ) : (
-              <Link
-                to="/connexion"
-                className="block px-3 py-2 text-base font-medium text-white bg-pink-300 hover:bg-pink-400 transition-colors duration-200 rounded-lg mx-3 text-center"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Connexion
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
     </nav>
   );
-};
+}
 
 export default Navbar;

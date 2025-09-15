@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test d'ajout de produit</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        #logs { background: #2d3748; color: #68d391; padding: 15px; border-radius: 5px; font-family: monospace; font-size: 12px; height: 300px; overflow-y: auto; white-space: pre-wrap; }
+        .form-group { margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, textarea, select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .flex { display: flex; gap: 10px; align-items: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test d'Ajout de Produit - Ma Boutique</h1>
+        
+        <div class="test-section info">
+            <h3>🔐 Étape 1 : Connexion Admin</h3>
+            <div class="flex">
+                <input type="email" id="adminEmail" placeholder="Email admin" value="admin@maboutique.com">
+                <input type="password" id="adminPassword" placeholder="Mot de passe" value="admin123">
+                <button onclick="loginAdmin()">Se connecter</button>
+            </div>
+            <div id="loginStatus"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Étape 2 : Données du Produit de Test</h3>
+            <div class="form-group">
+                <label>Nom du produit :</label>
+                <input type="text" id="productName" value="Robe Test Admin">
+            </div>
+            <div class="form-group">
+                <label>Prix (GNF) :</label>
+                <input type="number" id="productPrice" value="75000">
+            </div>
+            <div class="form-group">
+                <label>Description :</label>
+                <textarea id="productDescription" rows="3">Belle robe de test ajoutée par l'admin pour vérifier le système</textarea>
+            </div>
+            <div class="form-group">
+                <label>Catégorie :</label>
+                <select id="productCategory">
+                    <option value="robes">Robes</option>
+                    <option value="voiles">Voiles</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🚀 Étape 3 : Tests</h3>
+            <button onclick="testConnection()">1. Tester Connexion Backend</button>
+            <button onclick="testGetProducts()">2. Lister Produits Existants</button>
+            <button onclick="testAddProduct()" id="addProductBtn" disabled>3. Ajouter Produit Test</button>
+            <button onclick="clearLogs()">🗑️ Effacer Logs</button>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Logs de Test</h3>
+            <div id="logs">Prêt pour les tests...\n</div>
+        </div>
+    </div>
+
+    <script>
+        let authToken = null;
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            document.getElementById('logs').textContent += `[${timestamp}] ${message}\n`;
+            document.getElementById('logs').scrollTop = document.getElementById('logs').scrollHeight;
+        }
+        
+        function clearLogs() {
+            document.getElementById('logs').textContent = 'Logs effacés...\n';
+        }
+        
+        async function loginAdmin() {
+            const email = document.getElementById('adminEmail').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            log('🔐 Tentative de connexion admin...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/users/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, mot_de_passe: password })
+                });
+                
+                const data = await response.json();
+                log(`📡 Réponse login: ${response.status} - ${JSON.stringify(data)}`);
+                
+                if (response.ok && data.token) {
+                    authToken = data.token;
+                    document.getElementById('loginStatus').innerHTML = '<div style="color: green;">✅ Connecté en tant qu\'admin</div>';
+                    document.getElementById('addProductBtn').disabled = false;
+                    log('✅ Connexion admin réussie !');
+                    log(`👤 Utilisateur: ${data.user.prenom} ${data.user.nom} (${data.user.role})`);
+                } else {
+                    document.getElementById('loginStatus').innerHTML = '<div style="color: red;">❌ Échec de connexion</div>';
+                    log('❌ Échec de la connexion admin');
+                }
+            } catch (error) {
+                log(`💥 Erreur connexion: ${error.message}`);
+                document.getElementById('loginStatus').innerHTML = '<div style="color: red;">❌ Erreur de connexion</div>';
+            }
+        }
+        
+        async function testConnection() {
+            log('🔗 Test de connexion au backend...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/products');
+                log(`📡 Status: ${response.status}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Backend connecté - ${data.length} produits reçus`);
+                } else {
+                    log(`❌ Erreur backend: ${response.statusText}`);
+                }
+            } catch (error) {
+                log(`💥 Erreur connexion: ${error.message}`);
+            }
+        }
+        
+        async function testGetProducts() {
+            log('📋 Récupération de la liste des produits...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/products');
+                const data = await response.json();
+                
+                log(`📊 ${data.length} produits trouvés:`);
+                data.forEach((product, index) => {
+                    log(`   ${index + 1}. ${product.nom || product.name} - ${product.prix || product.price} GNF`);
+                });
+            } catch (error) {
+                log(`💥 Erreur récupération: ${error.message}`);
+            }
+        }
+        
+        async function testAddProduct() {
+            if (!authToken) {
+                log('❌ Vous devez d\'abord vous connecter en tant qu\'admin');
+                return;
+            }
+            
+            const productData = {
+                name: document.getElementById('productName').value,
+                price: parseInt(document.getElementById('productPrice').value),
+                description: document.getElementById('productDescription').value,
+                category: document.getElementById('productCategory').value,
+                colors: ['Rouge', 'Bleu'],
+                sizes: ['S', 'M', 'L'],
+                featured: false,
+                stock: 10,
+                image: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZTBiNGQwIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIiBmaWxsPSIjNzQzYWQwIj5URVNUPC90ZXh0Pjwvc3ZnPg=='
+            };
+            
+            log('➕ Tentative d\'ajout de produit...');
+            log(`📝 Données: ${JSON.stringify(productData, null, 2)}`);
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/products', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify(productData)
+                });
+                
+                const responseData = await response.json();
+                log(`📡 Réponse ajout: ${response.status}`);
+                log(`📄 Données reçues: ${JSON.stringify(responseData, null, 2)}`);
+                
+                if (response.ok) {
+                    log('🎉 ✅ PRODUIT AJOUTÉ AVEC SUCCÈS !');
+                    log(`🆔 ID du nouveau produit: ${responseData.id}`);
+                    
+                    // Vérifier que le produit apparaît dans la liste
+                    setTimeout(() => {
+                        log('🔍 Vérification dans la liste...');
+                        testGetProducts();
+                    }, 1000);
+                } else {
+                    log(`❌ Échec de l'ajout: ${responseData.message || 'Erreur inconnue'}`);
+                }
+            } catch (error) {
+                log(`💥 Erreur ajout: ${error.message}`);
+            }
+        }
+        
+        // Test initial de connexion au chargement
+        window.onload = function() {
+            setTimeout(testConnection, 1000);
+        };
+    </script>
+</body>
+</html>
